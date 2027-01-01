@@ -82,7 +82,7 @@ class Pack(unittest.TestCase):
                                     f'{offset:#x}: {uv}')
 
     def test_the_measured_faces(self):
-        self.assertEqual({n: len(f) for n, f in self.pack.faces.items()}, {0: 3, 1: 22, 5: 1, 9: 1, 10: 112, 13: 1})
+        self.assertEqual({n: len(f) for n, f in self.pack.faces.items()}, {0: 3, 1: 22, 5: 1, 9: 1, 10: 112, 11: 5, 13: 1})
         data = self.pack.write()
         self.assertEqual(data[:8], b'TTKWALL1')
         self.assertEqual(struct.unpack_from('<I', data, 8)[0], 9)
@@ -117,6 +117,27 @@ class Pack(unittest.TestCase):
             self.assertEqual((tpage, palette, bank), (page, clut, 0))
             for vertex, corner in zip(struct.pack('<I', words[0])[:3], corners):
                 self.assertEqual(corner, uv[quad.index(vertex)])
+
+    def test_the_roman_statues_are_whole(self):
+        """D17CP: the left-over triangles show the quads under them; the odd foot is the statue's own."""
+        disc = walls.Disc(DISC)
+        try:
+            level = walls.Level(disc, {f['path']: f for f in disc.files()}, 11)
+        finally:
+            disc.close()
+        faces = self.pack.faces[11]
+        for offset, under in ((0x2f470, 0x2f2cc), (0x2f478, 0x2f444), (0x2f480, 0x2f2bc), (0x2f488, 0x2f45c)):
+            quad = struct.pack('<I', level.record(under)[0])
+            uv, clut, page = level.entry(level.record(under)[1])
+            words, tpage, palette, corners, bank = faces[offset]
+            self.assertEqual((tpage, palette, bank), (page, clut, 0))
+            tri = struct.pack('<I', words[0])[:3]
+            self.assertIn({quad.index(v) for v in tri}, ({0, 1, 2}, {1, 2, 3}))   # one of the quad's drawn halves
+            for vertex, corner in zip(tri, corners):
+                self.assertEqual(corner, uv[quad.index(vertex)])
+        # The foot runs on from the cell above it: same columns, the next 32 rows.
+        above = level.entry(level.record(0x2f88c)[1])[0]
+        self.assertEqual(faces[0x2f844][3], [(u, v + 32) for u, v in above])
 
 
 if __name__ == '__main__':

@@ -3697,6 +3697,17 @@ Work log:
 - 2026-12-16: User accepted: the full map appears at once on the real
   display. Done, closed out.
 
+### D70K - Lava on the level map
+
+**Status: V2 (post-release). Dependencies: D70.**
+
+The full level map (second Tab) draws the stone floor under a lava pool, so the pool looks like safe ground. It should show the lava.
+
+- Place: `NAME 11 67441 -1906 -33473 157` (LET THE GAMES BEGIN, level 11, room 36, at 67441 -1906 -33473, facing 157). Console: `goto 11 at 67441 -1906 -33473 157`.
+- **2026-12-31:** Asked for by the user; seen in the current build at that place, with lava all around Duke's block and only stone on the map.
+
+**To do:** draw a pool's lava over its floor on the full map, and decide whether the line map marks its edge. Look at water and other liquids in the same way. Check every level with lava.
+
 ### D61Y - goto end: Duke next to each level's exit
 
 **Status: Done (user-accepted 2026-12-07). Dependencies: D61 (level atlas and `goto`, note 559), D36Q (level-end kinds, note 622).**

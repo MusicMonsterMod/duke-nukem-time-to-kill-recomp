@@ -1918,7 +1918,7 @@ void world(CPUState* cpu) {
     uint32_t lean_rec[512];
     const bool lean_read=lean && psx_mod_read_words(mesh+0x1c,lean_rec,2*count)!=0;
     // D17BV, D17BU: level seams joined by vertex moves (stray_faces.h).
-    unsigned join_idx[3];uint32_t join_word[3];const unsigned joins=vault_join_find(mesh,join_idx,join_word);
+    unsigned join_idx[vault_join_most];uint32_t join_word[vault_join_most];const unsigned joins=vault_join_find(mesh,join_idx,join_word);
     if(joins) trace_record(f,"vault_join",0);
     for(unsigned i=0;i<count;++i) {
         const uint32_t record=mesh+0x1c+8*i,w1=lean_read?lean_rec[2*i+1]:psx_mod_read_word(record+4);

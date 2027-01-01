@@ -221,7 +221,44 @@ static bool roofed_room(uint32_t record,uint32_t room) {
     if(k.roofed) ++roofed_skipped;
     return k.roofed;
 }
+// D17CQ: a piece that could only be seen through the back of a wall is not
+// offered over a wall either (wall_backs.h). `through` holds the walls of the
+// open-air region's rooms, the camera room's own left out; they are read once
+// and kept while the room's record and mesh stay the same.
+// Developer: DNTTK_WALL_BACKS=0 offers them again.
+static PSX_RL uint64_t wall_backs_hidden=0;
+PSX_RL_COPY(wall_backs_hidden)
+static bool wall_backs_enabled() {
+    static const bool on=[]{const char* t=std::getenv("DNTTK_WALL_BACKS");return !t || std::strcmp(t,"0");}();
+    return on;
+}
+static const RoomWalls* room_walls(uint32_t record,uint32_t room) {
+    struct Known {uint64_t key=0;RoomWalls walls;};
+    static PSX_RL_OBJ std::vector<Known> known;
+    if(room>=256) return nullptr;
+    if(known.empty()) known.resize(256);
+    uint64_t key=0xcbf29ce484222325ull;
+    const auto mix=[&](uint32_t v) {key=(key^v)*0x100000001b3ull;};
+    const uint32_t list=psx_mod_read_word(record+0x40),count=psx_mod_read_byte(record+0x32);
+    if(!count || list<0x80010000u || list>0x80200000u-4*count || (list&3)) return nullptr;
+    mix(psx_mod_read_word(0x800be570u));mix(record);mix(list);mix(count);
+    for(uint32_t i=0;i<count;++i) {
+        const uint32_t piece=psx_mod_read_word(list+4*i);
+        if(piece<0x80010000u || piece>0x801fffe0u || (piece&3)) return nullptr;
+        mix(piece);mix(psx_mod_read_word(piece+0x14));mix(psx_mod_read_word(piece+0x18));
+    }
+    Known& k=known[room];
+    if(k.key!=key) {k.key=key;read_room_walls(GuestMem{},record,k.walls);}
+    return k.walls.ok ? &k.walls : nullptr;
+}
+struct OpenSkyBacks {const RoomWalls* room=nullptr;std::vector<const RoomWalls*> through;};
 static int host_vis_over_walls();
+static void open_sky_backs(uint32_t table,uint32_t rooms,uint32_t source,const std::vector<bool>* region,OpenSkyBacks& out) {
+    out.room=nullptr;out.through.clear();
+    if(!wall_backs_enabled() || !region) return;
+    for(uint32_t room=0;room<rooms;++room)
+        if(room!=source && (*region)[room]) if(const RoomWalls* w=room_walls(table+room*88,room)) out.through.push_back(w);
+}
 static void host_vis_sky_region(uint32_t table,uint32_t rooms,uint32_t source,std::vector<bool>& region);
 static PSX_RL uint64_t open_sky_frames=0,open_sky_opened=0,open_sky_added=0,open_sky_region_skipped=0;
 PSX_RL_COPY(open_sky_frames) PSX_RL_COPY(open_sky_opened) PSX_RL_COPY(open_sky_added)
@@ -310,13 +347,19 @@ static void open_sky_project(const OpenSkyBox& b,const OpenSkyView& v,double r[4
 // The screen rectangle of the pieces seen over the walls, clamped to the view
 // with an 8-pixel margin; false when none is seen or it misses the view.
 static bool open_sky_seen(const OpenSkyView& v,const int32_t lo[3],const int32_t hi[3],const std::vector<OpenSkyBox>& walls,
-                          const std::vector<OpenSkyBox>& pieces,int32_t out[4]) {
+                          const std::vector<OpenSkyBox>& pieces,const OpenSkyBacks& backs,int32_t out[4]) {
     double r[4]={1e9,1e9,-1e9,-1e9};
-    for(const auto& b:pieces) {
+    const double eye[3]={(double)v.eye[0],(double)v.eye[1],(double)v.eye[2]};
+    for(size_t i=0;i<pieces.size();++i) {
+        const OpenSkyBox& b=pieces[i];
         const double y=b.lo[1];
         const double points[5][3]={{(b.lo[0]+b.hi[0])/2.0,y,(b.lo[2]+b.hi[2])/2.0},{(double)b.lo[0],y,(double)b.lo[2]},
             {(double)b.hi[0],y,(double)b.lo[2]},{(double)b.lo[0],y,(double)b.hi[2]},{(double)b.hi[0],y,(double)b.hi[2]}};
-        for(const auto& q:points) if(open_sky_clear(v.eye,q,lo,hi,walls)) {open_sky_project(b,v,r);break;}
+        for(const auto& q:points) if(open_sky_clear(v.eye,q,lo,hi,walls)) {
+            if(backs.room && piece_behind_walls(*backs.room,(unsigned)i,eye,backs.through)) ++wall_backs_hidden;   // D17CQ
+            else open_sky_project(b,v,r);
+            break;
+        }
     }
     if(r[0]>r[2]) return false;
     out[0]=(int32_t)std::max<double>(v.rect[0],std::floor(r[0])-8);out[1]=(int32_t)std::max<double>(v.rect[1],std::floor(r[1])-8);
@@ -352,6 +395,7 @@ static void open_sky_rooms() {
     if(!open_sky_pieces(home,walls)) return;
     static PSX_RL_OBJ std::vector<bool> region;
     if(over_walls==1) host_vis_sky_region(table,rooms,source,region);
+    static PSX_RL_OBJ OpenSkyBacks backs;open_sky_backs(table,rooms,source,over_walls==1?&region:nullptr,backs);
     const auto outside=[&](uint32_t room) {
         if(over_walls!=1 || region[room]) return false;
         ++open_sky_region_skipped;return true;
@@ -367,7 +411,8 @@ static void open_sky_rooms() {
         if(room>=rooms) continue;
         listed[room]=true;
         if(room==source || !(psx_mod_read_word(table+room*88+12)&8) || outside(room)) continue;
-        if(!open_sky_pieces(table+room*88,pieces) || !open_sky_seen(v,lo,hi,walls,pieces,r)) continue;
+        backs.room=backs.through.empty()?nullptr:room_walls(table+room*88,room);
+        if(!open_sky_pieces(table+room*88,pieces) || !open_sky_seen(v,lo,hi,walls,pieces,backs,r)) continue;
         if(under_roof(room)) continue;
         const int32_t x=(int16_t)psx_mod_read_half(e),y=(int16_t)psx_mod_read_half(e+2);
         const int32_t w=(int16_t)psx_mod_read_half(e+4),hh=(int16_t)psx_mod_read_half(e+6);
@@ -381,7 +426,8 @@ static void open_sky_rooms() {
         const uint32_t a=table+room*88;
         if(listed[room] || !(psx_mod_read_word(a+12)&8) || outside(room)) continue;
         if(!open_sky_in_view(a,v.m,v.eye,v.h,v.rect[0]-16,v.rect[1]-16,v.rect[2]+16,v.rect[3]+16,far)) continue;
-        if(!open_sky_pieces(a,pieces) || pieces.empty() || !open_sky_seen(v,lo,hi,walls,pieces,r)) continue;
+        backs.room=backs.through.empty()?nullptr:room_walls(a,room);
+        if(!open_sky_pieces(a,pieces) || pieces.empty() || !open_sky_seen(v,lo,hi,walls,pieces,backs,r)) continue;
         if(under_roof(room)) continue;
         const uint32_t e=0x800d68b0+12*count;
         open_sky_write(e,r);
@@ -478,9 +524,9 @@ static const char* draw_distance_debug_json() {
     uint64_t checks=0,flips=0;gte_nclip_culling_stats(&checks,&flips);
     std::snprintf(buffer,sizeof buffer,"{\"mode\":\"%s\",\"switches\":%llu,\"frames\":%llu,\"refusals\":%llu,\"original\":%d,\"extended\":%d,"
         "\"portals_widened\":%llu,\"original_margin\":{\"frames\":%llu,\"ns\":%llu},\"nclip_checks\":%llu,\"nclip_flips\":%llu,"
-        "\"open_sky\":{\"frames\":%llu,\"opened\":%llu,\"added\":%llu,\"region_skipped\":%llu,\"roofed_skipped\":%llu},\"host_visibility\":%s,\"enemies\":%s,\"eye_room\":%s}",
+        "\"open_sky\":{\"frames\":%llu,\"opened\":%llu,\"added\":%llu,\"region_skipped\":%llu,\"roofed_skipped\":%llu,\"wall_backs\":%llu},\"host_visibility\":%s,\"enemies\":%s,\"eye_room\":%s}",
         draw_distance_extended()?"extended":"original",(unsigned long long)draw_distance_switches,(unsigned long long)distance_frames,(unsigned long long)distance_refusals,
         distance_original,distance_extended,(unsigned long long)portal_widened,(unsigned long long)portal_widen_frames,(unsigned long long)portal_widen_ns,(unsigned long long)checks,(unsigned long long)flips,
-        (unsigned long long)open_sky_frames,(unsigned long long)open_sky_opened,(unsigned long long)open_sky_added,(unsigned long long)open_sky_region_skipped,(unsigned long long)roofed_skipped,host_visibility_debug_json(),enemy_reach_debug_json(),eye_room_debug_json());
+        (unsigned long long)open_sky_frames,(unsigned long long)open_sky_opened,(unsigned long long)open_sky_added,(unsigned long long)open_sky_region_skipped,(unsigned long long)roofed_skipped,(unsigned long long)wall_backs_hidden,host_visibility_debug_json(),enemy_reach_debug_json(),eye_room_debug_json());
     return buffer;
 }

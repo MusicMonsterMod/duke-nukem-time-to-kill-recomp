@@ -7,7 +7,8 @@ from the wrong tiles, a lintel with its logs on the slant, a tree with its top
 drawn twice, and walls whose brick courses and columns break at a cell edge.
 The first alley, built into four levels, has one cell of plain brick where the
 gray curb runs along the wall's foot, and a pipe tunnel one cell without its
-rail (D17CN, documentation/723).
+rail (D17CN, documentation/723). The painted Roman statues have two such places
+(D17CP, documentation/723).
 This tool reads the levels' own textures (DBnnA.RAW, DBnnB.RAW: 4-bit pages and
 their CLUTs) and writes a pack with
   - the repaired tiles, composed from the level's own texels, as 15-bit texels
@@ -40,7 +41,8 @@ BANK_PAGE = 0x114        # page x 256, y 256, 15-bit
 A_SIZE, B_SIZE = 448 * 256 * 2, 512 * 256 * 2
 # Per level: disc directory, the room table and texture entry table in LEVELnn.BIN.
 LEVELS = {0: ('/D0/DB00', 0x2174, 0x3fc7c), 1: ('/D0/DB01', 0x1ab4, 0x2afb4), 5: ('/D0/DB05', 0x1d0c, 0x40020),
-          9: ('/D0/DB09', 0x1b2c, 0x341f0), 10: ('/D1/DB10', 0x11b4, 0x32080), 13: ('/D1/DB13', 0xf74, 0x344f4)}
+          9: ('/D0/DB09', 0x1b2c, 0x341f0), 10: ('/D1/DB10', 0x11b4, 0x32080), 11: ('/D1/DB11', 0x167c, 0x33b68),
+          13: ('/D1/DB13', 0xf74, 0x344f4)}
 CLEAR = None
 
 
@@ -466,6 +468,16 @@ def tunnel_rail(p, lv):
     p.cover(lv, 0x3b198, (2316,), 0x3b124)
 
 
+def roman_statues(p, lv):
+    # D17CP: LET THE GAMES BEGIN room 44, x 25600, z -68608..-66560: four
+    # left-over triangles, a niche laid one cell off, lie on the brick and the
+    # right niche. Room 45, z -65536, x 29696..30720, y -1024..0: the leaning
+    # statue stands on the other statue's foot; room 46 has it whole.
+    for offset, tex, under in ((0x2f470, 1861, 0x2f2cc), (0x2f478, 1880, 0x2f444), (0x2f480, 1878, 0x2f2bc), (0x2f488, 1882, 0x2f45c)):
+        p.cover(lv, offset, (tex,), under)
+    p.take(lv, 0x2f844, (1418,), 0x2fd78)
+
+
 def build(image):
     disc = Disc(Path(image))
     try:
@@ -478,6 +490,7 @@ def build(image):
             alley_curb(p, level)
             if number == 0:
                 tunnel_rail(p, level)
+        roman_statues(p, Level(disc, files, 11))
     finally:
         disc.close()
     return p

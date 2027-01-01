@@ -5169,6 +5169,7 @@ src/ttk/modern_controls.cpp	ttk::host_vis_reach_draw(CPUState*)::boxes (per thre
 src/ttk/modern_controls.cpp	ttk::host_vis_reach_draw(CPUState*)::draw (per thread, not copied)
 src/ttk/modern_controls.cpp	ttk::host_vis_reach_enabled()::v
 src/ttk/modern_controls.cpp	ttk::host_vis_select(ttk::HostVisCamera const&, unsigned int, unsigned int, unsigned int, double const*, std::vector<ttk::HostVisRoom, std::allocator<ttk::HostVisRoom> >&, std::vector<unsigned int, std::allocator<unsigned int> >&)::all
+src/ttk/modern_controls.cpp	ttk::host_vis_select(ttk::HostVisCamera const&, unsigned int, unsigned int, unsigned int, double const*, std::vector<ttk::HostVisRoom, std::allocator<ttk::HostVisRoom> >&, std::vector<unsigned int, std::allocator<unsigned int> >&)::backs (per thread, not copied)
 src/ttk/modern_controls.cpp	ttk::host_vis_select(ttk::HostVisCamera const&, unsigned int, unsigned int, unsigned int, double const*, std::vector<ttk::HostVisRoom, std::allocator<ttk::HostVisRoom> >&, std::vector<unsigned int, std::allocator<unsigned int> >&)::pieces (per thread, not copied)
 src/ttk/modern_controls.cpp	ttk::host_vis_select(ttk::HostVisCamera const&, unsigned int, unsigned int, unsigned int, double const*, std::vector<ttk::HostVisRoom, std::allocator<ttk::HostVisRoom> >&, std::vector<unsigned int, std::allocator<unsigned int> >&)::region (per thread, not copied)
 src/ttk/modern_controls.cpp	ttk::host_vis_select(ttk::HostVisCamera const&, unsigned int, unsigned int, unsigned int, double const*, std::vector<ttk::HostVisRoom, std::allocator<ttk::HostVisRoom> >&, std::vector<unsigned int, std::allocator<unsigned int> >&)::roofed (per thread, not copied)
@@ -5359,6 +5360,7 @@ src/ttk/modern_controls.cpp	ttk::onehand_view_live()::climbs
 src/ttk/modern_controls.cpp	ttk::onehand_view_live()::enabled
 src/ttk/modern_controls.cpp	ttk::open_sky_enabled()::v
 src/ttk/modern_controls.cpp	ttk::open_sky_object_pass(CPUState*)::keep
+src/ttk/modern_controls.cpp	ttk::open_sky_rooms()::backs (per thread, not copied)
 src/ttk/modern_controls.cpp	ttk::open_sky_rooms()::pieces (per thread, not copied)
 src/ttk/modern_controls.cpp	ttk::open_sky_rooms()::region (per thread, not copied)
 src/ttk/modern_controls.cpp	ttk::open_sky_rooms()::roofed (per thread, not copied)
@@ -5450,6 +5452,7 @@ src/ttk/modern_controls.cpp	ttk::render_state_blend_newer(void*, void const*, do
 src/ttk/modern_controls.cpp	ttk::render_state_load(void const*)::live_env_carry
 src/ttk/modern_controls.cpp	ttk::roofed_room(unsigned int, unsigned int)::known (per thread, not copied)
 src/ttk/modern_controls.cpp	ttk::roofed_room(unsigned int, unsigned int)::on
+src/ttk/modern_controls.cpp	ttk::room_walls(unsigned int, unsigned int)::known (per thread, not copied)
 src/ttk/modern_controls.cpp	ttk::rpg_deploy_draw(CPUState*)::log
 src/ttk/modern_controls.cpp	ttk::rpg_deploy_enabled()::on
 src/ttk/modern_controls.cpp	ttk::rpg_deploy_force()::v
@@ -5628,6 +5631,7 @@ src/ttk/modern_controls.cpp	ttk::wall_backflip_redirect_pending
 src/ttk/modern_controls.cpp	ttk::wall_backflip_redirects
 src/ttk/modern_controls.cpp	ttk::wall_backflip_slides
 src/ttk/modern_controls.cpp	ttk::wall_backflip_stops
+src/ttk/modern_controls.cpp	ttk::wall_backs_enabled()::on
 src/ttk/modern_controls.cpp	ttk::wall_blocks
 src/ttk/modern_controls.cpp	ttk::wall_climb_dispatch(CPUState*, unsigned int)::wall_ladder_pace
 src/ttk/modern_controls.cpp	ttk::wall_climb_dispatch(CPUState*, unsigned int)::wall_side_pace

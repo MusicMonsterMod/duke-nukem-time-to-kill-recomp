@@ -87,3 +87,18 @@ Offscreen games with private settings, the same build with the switch on and off
 
 Not tested: a full play-through, other screen modes, and level 1's D17CK walls in Classic after the correction (level 10's now match the
 original picture up to its moment: median 2,942 of 167,400 pixels differ, 40,449 before).
+
+## D17CP: the painted Roman statues (2026-12-31)
+
+Two more places of the same two kinds, both in LET THE GAMES BEGIN (level 11), both in the disc's own level data.
+
+- **Room 44**, wall x 25600, z -68608 to -66560. The niche and its statue are whole in the wall's quads, but four left-over triangles
+  (0x2f470, 0x2f478, 0x2f480, 0x2f488; a niche laid one cell off) lie on them in the same plane. Classic's painter order hid them in the
+  views looked at; Polymorph keeps such triangles on top, so the statue's head stood on the brick. They take the texture of the quads
+  under them (`cover`).
+- **Room 45**, wall z -65536, x 29696 to 30720, y -1024 to 0 (face 0x2f844, entry 1418): the leaning statue stands on the other statue's
+  foot. The cell takes the foot that room 46's copy of the statue has (`take`, face 0x2fd78, entry 1890). Classic keeps the original's.
+
+All niches of the level were drawn from the disc's textures and looked at (rooms 6, 23, 26, 27, 43 to 47, 50, 51, 56); the others are right. The
+statue tiles are in no other campaign or boss level. Rooms 43 and 52 also have triangles on quads, but with the same picture. Rooms 2 and 3 have
+doubled faces that were not looked at. Compared in game with the old and the new pack from three places in room 44 and two in room 45.

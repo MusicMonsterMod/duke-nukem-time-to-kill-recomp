@@ -503,6 +503,22 @@ void water_fix(CPUState*,uint32_t) {
 // caller sees it (Duke's swim, the camera's underwater look, objects).
 // Modernized only; Vanilla floods as the original. Developer:
 // DNTTK_FLOODED_ROOM=0 off.
+//
+// D22H12: BLOOD BATHS' big pool (room 23) has a fountain standing on four feet
+// in the middle. The space between the feet, height 9088 to 10112 on the
+// pool's floor, is open to the water on every side, but the room's four water
+// boxes only go round it: Duke walked there as on dry land, 2000 under the
+// surface, and a step back into the water counted as entering it, which put
+// him on the surface. LEVEL 6's moat (room 20) has a pit whose water box ends
+// at 11904, 1100 to 1400 above its floor: a swim down it ended in the dry. A
+// point in such a hole now asks at the nearest point of the water beside it,
+// so each is one body of water
+// (documentation/732-d22h12-blood-baths-fountain.md). Same switch.
+struct WaterHole {uint32_t level,room;int32_t lo[3],hi[3],water_lo[3],water_hi[3];};
+constexpr WaterHole water_holes[]={
+    {12,23,{14336,9088,-34816},{18432,10112,-30720},{14336+64,7168,-30720+64},{18432-64,10112,-28672-64}},
+    {6,20,{27648,11904,5120},{28672,13312,11264},{27648+1,8192,5120+1},{28672-1,11904-64,11264-1}},
+};
 constexpr uint32_t flooded_room=31,flood_source=28;
 constexpr int32_t flood_doorway_x=58368+64;
 // D24M (TH08): a redraw asks too (an object in room 31). It has its own copy of
@@ -511,14 +527,22 @@ constexpr int32_t flood_doorway_x=58368+64;
 PSX_RL uint32_t flood_root=0;PSX_RL uint64_t flood_queries=0;PSX_RL_COPY(flood_root) PSX_RL_COPY(flood_queries)
 void flooded_room_query(CPUState* cpu,uint32_t) {
     static const bool enabled=[]{const char* t=std::getenv("DNTTK_FLOODED_ROOM");return !t || std::strcmp(t,"0");}();
-    if(!enabled || cpu->gpr[6]!=flooded_room || psx_mod_read_word(level_word)!=9 || !ttk::input_modernized()) return;
+    if(!enabled) return;
+    const uint32_t room=cpu->gpr[6],level=psx_mod_read_word(level_word);
+    const WaterHole* hole=nullptr;
+    for(const WaterHole& h:water_holes) if(h.room==room && h.level==level) hole=&h;
+    if((!hole && (room!=flooded_room || level!=9)) || !ttk::input_modernized()) return;
     const uint32_t root=cpu->gpr[5];
     if(!ram(root,12) && !(root>=0x9f000000u && root+12<=0x9f800000u)) return;
+    int32_t at[3];
+    for(unsigned k=0;k<3;++k) at[k]=(int32_t)psx_mod_read_word(root+4*k);
+    if(hole) {
+        for(unsigned k=0;k<3;++k) if(at[k]<hole->lo[k] || at[k]>hole->hi[k]) return;
+        for(unsigned k=0;k<3;++k) at[k]=std::clamp(at[k],hole->water_lo[k],hole->water_hi[k]);
+    } else at[0]=std::max(at[0],flood_doorway_x);
     if(!flood_root) {flood_root=psx_mod_alloc_guest_memory(16,16);if(!flood_root) return;}
-    const int32_t x=(int32_t)psx_mod_read_word(root);
-    psx_mod_write_word(flood_root,(uint32_t)std::max(x,flood_doorway_x));
-    psx_mod_write_word(flood_root+4,psx_mod_read_word(root+4));
-    psx_mod_write_word(flood_root+8,psx_mod_read_word(root+8));
+    for(unsigned k=0;k<3;++k) psx_mod_write_word(flood_root+4*k,(uint32_t)at[k]);
+    if(hole) {cpu->gpr[5]=flood_root;return;}
     cpu->gpr[5]=flood_root;cpu->gpr[6]=flood_source;
     if(!flood_queries++ && !psx_mod_replay_active()) std::fprintf(stderr,"[TTK look] level 9: the Atomic Health room (31) takes the shaft's water (room 28, D22H2)\n");
 }

@@ -1123,10 +1123,33 @@ static void swim_stranded_check(CPUState* cpu) {
     }
 }
 
+// D22H12 - into the water far below its surface (Modernized). The land handler
+// puts a Duke who stands or walks into water in the surface swim (0x80056370:
+// state 4, anim 122) however deep he is, and that state lifts him to the
+// surface: a step out of a dry space at the bottom of a pool shot him up
+// through everything above (BLOOD BATHS' fountain). A surface swim never lies
+// this far under its surface otherwise, so it becomes the underwater swim a
+// deep fall begins (state 5, anim 127) where he is. Vanilla unchanged.
+static constexpr int32_t k_swim_deep_entry=1024;
+static PSX_RL unsigned swim_deep_entries;
+PSX_RL_COPY(swim_deep_entries)
+static void swim_deep_entry() {
+    if(!input_modernized() || psx_mod_read_byte(player+0x22c)!=4) return;
+    const unsigned animation=psx_mod_read_half(player+0x60);
+    if(animation<122 || animation>126 || !gameplay_context() || !identity() || (psx_mod_read_word(player)&0x20002) || !water_present()) return;
+    if((int32_t)psx_mod_read_word(player+8)-water_surface_y()<k_swim_deep_entry) return;
+    psx_mod_write_byte(player+0x22c,5);
+    psx_mod_write_half(player+0x60,127);
+    psx_mod_write_half(player+0x68,0);psx_mod_write_half(player+0x6a,0);
+    if(!swim_deep_entries++) std::fprintf(stderr,"[TTK swim] water entered %d under its surface: swimming there (D22H12)\n",
+        (int32_t)psx_mod_read_word(player+8)-water_surface_y());
+}
+
 static void swim_update(CPUState* cpu,bool late) {
     const auto& f=input_snapshot(Context::Gameplay);
     swim_dir_restore();   // D09E: a handler that began a climb-out skips the next step's restore
     if(!late)swim_stranded_check(cpu);
+    if(!late)swim_deep_entry();
     // The assist runs at the ballistic hook (no swim lease in flight); drop it
     // here if the jump never became airborne or the frame is gone.
     if(!late && swim_ledge_pending &&

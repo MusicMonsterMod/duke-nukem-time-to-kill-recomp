@@ -80,6 +80,13 @@ constexpr uint32_t stray_fin_level=6;
 // mesh pieces (the middle corner is in both). The arena's mirror passage
 // through the wall at x -10240 has the same gap and is joined the same way.
 // The only such stacked open edges on the level (an edge scan of all rooms).
+//
+// D17CR: level 26, the gate pillars (documentation/731-d17cr-gate-pillar-slots.md).
+// In each gate (rooms 3 and 8) the upper half of both pillars is a box from
+// height -5120 down to -4224, but the ledge it stands on is at -4096: a slot
+// 128 high went right round it, with the sky behind. The box's eight lower
+// corners a gate are drawn one step lower, on the ledge.
+constexpr unsigned vault_join_most=8;   // moves in one mesh piece
 struct VertexMove {uint32_t level,room;int x,y,z,to_y;};
 constexpr VertexMove vault_join_moves[]={
     {6,7,-19456,5632,47104,5760},   // D17BV room 7 vertex 3 (faces 45, 47)
@@ -91,6 +98,23 @@ constexpr VertexMove vault_join_moves[]={
     {21,0,-10240,-1792,-6144,-2048},  // D17BU mirror passage: vertex 24 (faces 159, 184)
     {21,0,-10240,-1792,-5120,-2048},  // D17BU vertex 31 / 9 (faces 184, 327)
     {21,0,-10240,-1792,-4096,-2048},  // D17BU vertex 15 (faces 298, 327)
+    // D17CR, room 3 piece 1 and room 8 piece 2: x, z of the four lower corners of each box
+    {26,3,8192,-4224,-2048,-4096},
+    {26,3,8192,-4224,-1024,-4096},
+    {26,3,9216,-4224,-2048,-4096},
+    {26,3,9216,-4224,-1024,-4096},
+    {26,3,11264,-4224,-2048,-4096},
+    {26,3,11264,-4224,-1024,-4096},
+    {26,3,12288,-4224,-2048,-4096},
+    {26,3,12288,-4224,-1024,-4096},
+    {26,8,8192,-4224,-29696,-4096},
+    {26,8,8192,-4224,-28672,-4096},
+    {26,8,9216,-4224,-29696,-4096},
+    {26,8,9216,-4224,-28672,-4096},
+    {26,8,11264,-4224,-29696,-4096},
+    {26,8,11264,-4224,-28672,-4096},
+    {26,8,12288,-4224,-29696,-4096},
+    {26,8,12288,-4224,-28672,-4096},
 };
 // D17CI: MOLOCH THE GATEKEEPER (level 29) room 6, the grille dais in the
 // middle of the arena (documentation/671-d17ci-moloch-ceiling-and-dais.md).
@@ -149,7 +173,7 @@ inline bool vault_join_on() {static const bool on=[] {const char* e=std::getenv(
 // D17BV, D17BU: for a world mesh piece, the vertex moves that apply to it. Fills
 // idx (vertex index) and word (its corner word with the new height byte);
 // returns how many (0 for every other piece).
-inline unsigned vault_join_find(uint32_t mesh,unsigned idx[3],uint32_t word[3]) {
+inline unsigned vault_join_find(uint32_t mesh,unsigned idx[vault_join_most],uint32_t word[vault_join_most]) {
     const uint32_t level=psx_mod_read_word(0x800be570u);
     if(!vault_join_level(level) || !input_modernized() || !vault_join_on()) return 0;
     const uint32_t table=psx_mod_read_word(0x800da454u),rooms=psx_mod_read_word(0x800da47cu);
@@ -166,7 +190,7 @@ inline unsigned vault_join_find(uint32_t mesh,unsigned idx[3],uint32_t word[3]) 
         checked=m.room;
         const int32_t ox=(int32_t)psx_mod_read_word(rec),oy=(int32_t)psx_mod_read_word(rec+4),oz=(int32_t)psx_mod_read_word(rec+8);
         for(const VertexMove& q:vault_join_moves) {
-            if(q.level!=level || q.room!=m.room || n>=3) continue;
+            if(q.level!=level || q.room!=m.room || n>=vault_join_most) continue;
             for(unsigned i=0;i<count;++i) {
                 const uint32_t w0=psx_mod_read_word(mesh+0x1c+8*i);
                 const int x=ox+(int16_t)(((w0&0xff)<<10)&0xffff),y=oy+(int16_t)((((w0>>8)&0xff)<<7)&0xffff),z=oz+(int16_t)((((w0>>16)&0xff)<<10)&0xffff);

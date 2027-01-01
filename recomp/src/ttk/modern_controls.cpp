@@ -42,6 +42,7 @@
 #define TTK_STRAY_FACES_GUEST
 #include "stray_faces.h"
 #include "roofed_room.h"
+#include "wall_backs.h"
 #include "code_identity.h"
 #include "enemy_pool.h"
 #include "flight_box.h"

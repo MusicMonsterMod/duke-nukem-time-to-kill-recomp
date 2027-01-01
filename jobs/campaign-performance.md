@@ -1530,6 +1530,15 @@ Work log, 2026-12-30:
   edge 4% faster than the original (2130 against 2048); corrected.
 - User accepted.
 
+### D22H12 - Dry space under the BLOOD BATHS fountain, and the shot to the surface
+
+**Status: Done (user-accepted 2027-01-01). Dependencies: D22H2 ([note 732](../documentation/732-d22h12-blood-baths-fountain.md)).**
+
+Under the fountain in BLOOD BATHS' big pool there was no water, and a step from there into the pool threw Duke up to the surface.
+
+- Place: `NAME 12 16239 9604 -32558 92` (level 12, room 23).
+- **2027-01-01:** Reported by the user with a save. The level's water boxes go round the fountain's feet, not between them; the space now takes the water beside it. Separately, the original puts anyone who walks into water in the surface swim, at any depth; far below the surface it is now the underwater swim, in every level. A scan of the other levels found one more such hole, the pit in LEVEL 6's moat (room 20), filled the same way. Checked from a copy of the save and in the pit.
+
 ### D22H10 - HOLY TERROR prayer bench kneel
 
 **Status: Done (user-accepted 2026-12-18). Dependencies: D36, D08K1.**

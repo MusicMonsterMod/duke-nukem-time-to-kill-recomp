@@ -667,6 +667,7 @@ the game uses a flat crown one cell wide (or wider) on the center cell.
 | GOLD AND GUNS entry 1782 | A texture laid slanted | D57, note 556 |
 | Collision of LEVEL 0, 7, 8, 11 | The last ceiling slope's Z is overwritten in play by the next load buffer (1.9): 1, 4, 19 and 1 ceilings tilt otherwise than in the file | D17BT: documented, left as is |
 | Challenge 1 (level 21) room 0 | Two passages (x +-10240) whose sloped ceilings start 256 under the wall's lower edge, with no lintel face between: a black strip over each opening | D17BU (ceiling's front corners drawn two steps up, `stray_faces.h`) |
+| Level 26 rooms 3 and 8, gate pillars | The upper boxes end 128 above their ledge: a slot to the sky in four places | D17CR, note 731 (lower corners drawn on the ledge) |
 | Grilles meeting walls (levels 2, 7, 21) | No face over the slab's thickness where a see-through grille meets a wall (99 bands) | D17BW, note 625 (closed in the wall's stone at load) |
 | MOLOCH THE GATEKEEPER room 6, north rim | Seven ceiling cells at y -3072 missing between the row's two end tiles (open in the collision too) | D17CI, note 671 (filled with the end tile, `ceiling_strips`) |
 | MOLOCH THE GATEKEEPER room 6, dais | The tub under the grille dais is single-sided and mostly faces away from a viewer above the grille: its far side culls away | D17CI, note 671 (drawn two-sided) |

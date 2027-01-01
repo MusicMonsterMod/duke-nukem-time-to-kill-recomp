@@ -6370,11 +6370,31 @@ Tried on 2026-12-31 with a private configuration: it works for the world, enemie
 
 ### D17CP - Painted statue out of line in LET THE GAMES BEGIN
 
-**Status: V2 (post-release). Dependencies: none.**
+**Status: Done (user-accepted 2027-01-01). Dependencies: D17CK, D17CN ([note 723](../documentation/723-d17cn-alley-curb.md)).**
 
 Level 11 (LET THE GAMES BEGIN), room 44: the statue painted in the wall's niches does not line up. Its head and shoulder are on the tile left of the column, its body on the tile beside it, and the niche's edge breaks off in a diagonal over the brick.
 
 - Place: `NAME 11 27325 -501 -67392 280` (at 27325 -501 -67392, facing 280). Console: `goto 11 at 27325 -501 -67392 280`.
 - **2026-12-31:** Reported by the user and seen in the current build at that place. Not looked into yet: whether the disc's own tiles are wrong there or one of our repairs moved them (compare with Vanilla first).
+- **2026-12-31:** Both are in the disc's data. Room 44: four left-over triangles, a niche one cell off, lie on a wall that is right; Polymorph keeps them on top. They now show the tiles under them. Room 45: one cell had the other statue's foot; it takes the right one. Five faces in `build_ttk_walls.py`, Polymorph only (Classic hides room 44's by its drawing order and keeps room 45's foot). Every niche of the level looked at; the others are right. Compared in game from three places in room 44 and one in room 45.
 
-**To do:** follow the level geometry guide (note 617); find the wall's intended tiles, and check the level's other niches with the same statue.
+### D17CQ - Parts of other rooms over the lava yards' walls
+
+**Status: Done (user-accepted 2027-01-01). Dependencies: D17CL ([note 730](../documentation/730-d17cq-wall-backs.md)).**
+
+In two later yards of LET THE GAMES BEGIN (level 11), pieces of the rooms beyond stand over the walls, in the sky.
+
+- Room 35: `NAME 11 79583 -2944 -40211 185`. Console: `goto 11 at 79583 -2944 -40211 185`. Wall tops with thin upright edges over the far wall, and a small scrap to their right.
+- Room 33: `NAME 11 80764 -2931 -75393 258`. Console: `goto 11 at 80764 -2931 -75393 258`. A ribbed roof piece, a block with a dark underside and a flat piece over the far walls.
+- **2026-12-31:** Reported by the user and seen in the current build at both places. D17CL fixed the same kind of sight in the level's first courtyard and noted that small scraps from wall-top height remain in later yards;
+these may be those. The cause at these two places is not looked into yet.
+- **2026-12-31:** Cause: world faces show from one side, so the far inside walls of taller rooms (34, 30, 31) showed through the undrawn back of their near walls. A piece over a wall is now left out when everything of it that faces the eye is behind such a back (`wall_backs.h`), in every level and both renderers. Both places clean in Polymorph and Classic; 36 views on six other levels lose nothing.
+
+### D17CR - Slots in the gate pillars of level 26
+
+**Status: Done (user-accepted 2027-01-01). Dependencies: D17BV ([note 731](../documentation/731-d17cr-gate-pillar-slots.md)).**
+
+A narrow slot near the top of each gate pillar showed the sky.
+
+- Places: `NAME 26 4680 -2546 -29208 90`, `NAME 26 5557 -2559 -1548 90`, `NAME 26 14859 -2553 -1541 270`, `NAME 26 15119 -2559 -28865 269`.
+- **2026-12-31:** Reported by the user. The disc's level data ends the pillars' upper halves 128 above their ledge. Their lower corners are drawn one grid step lower, on the ledge (Polymorph). All four places compared in game; no other level has the fault.

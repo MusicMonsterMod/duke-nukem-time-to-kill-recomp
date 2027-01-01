@@ -397,13 +397,15 @@ static void host_vis_select(const HostVisCamera& c,uint32_t table,uint32_t rooms
     static PSX_RL_OBJ std::vector<OpenSkyBox> walls,pieces;
     if(!open_sky_pieces(home,walls)) return;
     const int32_t far=(int32_t)psx_mod_read_word(view_limits+0x74);
+    static PSX_RL_OBJ OpenSkyBacks backs;open_sky_backs(table,rooms,source,over_walls==1?&region:nullptr,backs);   // D17CQ
     static PSX_RL_OBJ std::vector<bool> roofed;roofed.assign(rooms,false);bool any_roofed=false;
     for(uint32_t room=0;room<rooms;++room) {
         const uint32_t a=table+room*88;
         if(room==source || !(psx_mod_read_word(a+12)&8)) continue;
         if(over_walls==1 && !region[room]) {++host_vis_region_skipped;continue;}
         if(!sel[room].on && !open_sky_in_view(a,v.m,v.eye,v.h,v.rect[0],v.rect[1],v.rect[2],v.rect[3],far)) continue;
-        if(!open_sky_pieces(a,pieces) || pieces.empty() || !open_sky_seen(v,lo,hi,walls,pieces,r)) continue;
+        backs.room=backs.through.empty()?nullptr:room_walls(a,room);
+        if(!open_sky_pieces(a,pieces) || pieces.empty() || !open_sky_seen(v,lo,hi,walls,pieces,backs,r)) continue;
         if(roofed_room(a,room)) {roofed[room]=true;any_roofed=true;continue;}   // D17CL: through openings only (below)
         const double s[4]={(double)r[0],(double)r[1],(double)r[2],(double)r[3]};
         if(sel[room].on) host_vis_union(sel[room].r,s);

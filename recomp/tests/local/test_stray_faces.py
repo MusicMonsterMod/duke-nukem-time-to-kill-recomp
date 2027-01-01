@@ -50,7 +50,7 @@ int main() {
         source = r'''
 #include "stray_faces.h"
 int main() {
-    int vault=0,lintel=0;
+    int vault=0,lintel=0,pillars=0;
     for(const auto& m:ttk::vault_join_moves) {
         if(!ttk::vertex_move_on_grid(m) || m.x%1024 || m.z%1024) return 1;
         if(m.level==6) {
@@ -65,11 +65,17 @@ int main() {
             if(m.room!=0 || (m.x!=10240 && m.x!=-10240) || m.y!=-1792 || m.to_y!=-2048) return 4;
             if(m.z<-6144 || m.z>-4096) return 5;
             ++lintel;
+        } else if(m.level==26) {
+            // D17CR: the gate pillars' upper boxes one step down onto their ledge.
+            if(m.y!=-4224 || m.to_y!=-4096 || m.x<8192 || m.x>12288) return 8;
+            if(m.room==3?m.z!=-2048 && m.z!=-1024:m.room!=8 || (m.z!=-29696 && m.z!=-28672)) return 9;
+            ++pillars;
         } else return 6;
     }
-    static_assert(ttk::vault_join_level(6) && ttk::vault_join_level(21) && !ttk::vault_join_level(5));
+    static_assert(ttk::vault_join_level(6) && ttk::vault_join_level(21) && ttk::vault_join_level(26) && !ttk::vault_join_level(5));
     static_assert(!ttk::vertex_move_on_grid({6,7,0,5632,0,5700}) && !ttk::vertex_move_on_grid({6,7,0,5632,0,5632}));
-    return vault==3 && lintel==6?0:7;
+    static_assert(ttk::vault_join_most>=8);
+    return vault==3 && lintel==6 && pillars==16?0:7;
 }
 '''
         with tempfile.TemporaryDirectory() as d:

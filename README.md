@@ -1,5 +1,5 @@
 <p align="center">
-  <img src=".github/readme/banner.jpg" alt="Duke Nukem: Time to Kill - Recompiled. Duke fires in a Los Angeles street as an explosion goes off behind a burnt-out car, with a giant red-eyed pig cop up front." width="100%">
+  <img src=".github/readme/banner-poster.jpg" alt="Duke Nukem: Time to Kill - Recompiled. Duke fires in a Los Angeles street as an explosion goes off behind a burnt-out car, with a giant red-eyed pig cop up front." width="100%">
 </p>
 
 <p align="center">

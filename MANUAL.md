@@ -1,4 +1,4 @@
-<p align="center"><img src=".github/readme/banner.jpg" alt="Duke Nukem: Time to Kill - Recompiled" width="100%"></p>
+<p align="center"><img src=".github/readme/banner-poster.jpg" alt="Duke Nukem: Time to Kill - Recompiled" width="100%"></p>
 
 # The Game Manual
 

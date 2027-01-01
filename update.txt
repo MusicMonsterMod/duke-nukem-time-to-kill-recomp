@@ -1,0 +1,13 @@
+DNTTK-UPDATE 1
+version 0.1.0-beta.1
+date 2027-01-01
+page https://github.com/MusicMonsterMod/duke-nukem-time-to-kill-recomp/releases/tag/v0.1.0-beta.1
+new ICE HURTS, THEN FREEZES, AND DUKE KICKS, AS IN DUKE 3D
+new THE GAME LOOKS FOR NEW VERSIONS ONCE A DAY
+new STREAMER MODE: A FREE SONG IN THE INTRO
+new ALL GUNS KEEP FIRING WHILE YOU LAND OR PUSH A CRATE
+new DUKE NO LONGER TURNS BLUE BESIDE A FROZEN ENEMY
+file appimage 54163960 164504891 8e808955a286bd7c3a7e47c914046961444bd7a896f5eb301397b9eeb7510ed6 b8e778e66065aea3da8a726c3845271c-68b63db95fc40fe0e30541501dadecda https://github.com/MusicMonsterMod/duke-nukem-time-to-kill-recomp/releases/download/v0.1.0-beta.1/Duke-Nukem-Time-to-Kill-Recompiled-v0.1.0-beta.1-Linux-x64.AppImage
+file tar 59635880 164504891 73a42f0ee190ea9d2dbabd8ccf692bf8f1d17a658303fb98239cf15b3ebc6b09 b8e778e66065aea3da8a726c3845271c-68b63db95fc40fe0e30541501dadecda https://github.com/MusicMonsterMod/duke-nukem-time-to-kill-recomp/releases/download/v0.1.0-beta.1/Duke-Nukem-Time-to-Kill-Recompiled-v0.1.0-beta.1-Linux-x64.tar.gz
+file windows 91185571 240874088 444dba7311fd9d4082ca6459b3cd47a98e5fc7ff07062d652e089f2a66100748 659b2ad08ffa8adc71b5c85e02c0125b-68b63db95fc40fe0e30541501dadecda https://github.com/MusicMonsterMod/duke-nukem-time-to-kill-recomp/releases/download/v0.1.0-beta.1/Duke-Nukem-Time-to-Kill-Recompiled-v0.1.0-beta.1-Windows-x64.zip
+signature c36745cc839a78101f0ea5cd5a064d59cbd543a278d65b1665651471cb71c4c3d43176f2c4ceb6d0ea24e1666e8f525f53c8dfd5f8f075a31c763c2cf6b7200d

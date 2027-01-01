@@ -6,13 +6,13 @@
   "type": "recomp",
   "original": { "region": "USA", "serial": "SLUS-00583" },
   "project": "Duke Nukem: Time to Kill Recompiled",
-  "status": "in-progress",
+  "status": "released",
   "targets": ["Windows", "Linux"],
   "toolchain": "Psxrecomp",
   "approach": "Static recompilation of the PS1 executable and overlays; faithful Vanilla mode plus an optional Modernized profile",
   "maintainers": [{ "name": "MusicMonsterMod", "link": "https://github.com/MusicMonsterMod" }],
   "links": [
-    { "label": "Game manual", "url": "https://github.com/MusicMonsterMod/duke-nukem-time-to-kill-recomp/blob/main/GAME_MANUAL.md" },
+    { "label": "Game manual", "url": "https://github.com/MusicMonsterMod/duke-nukem-time-to-kill-recomp/blob/main/MANUAL.md" },
     { "label": "Job board", "url": "https://github.com/MusicMonsterMod/duke-nukem-time-to-kill-recomp/blob/main/MODERNIZATION_JOBS.md" },
     { "label": "Current status", "url": "https://github.com/MusicMonsterMod/duke-nukem-time-to-kill-recomp/blob/main/documentation/00-status.md" }
   ],

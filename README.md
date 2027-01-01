@@ -23,8 +23,14 @@ program, with a renderer, controls, cameras and menus of its own on top.
 **No game data is included.** You need your own USA disc, SLUS-00583. The
 European disc (SLES-01515) is a different release and will not work.
 
-<p align="center"><a href="https://youtu.be/CgNDSR__zJg"><img src="https://i.ytimg.com/vi/CgNDSR__zJg/maxresdefault.jpg" alt="Watch the gameplay video on YouTube: Duke Nukem: Time to Kill in first person on PC" width="100%"></a></p>
-<p align="center"><strong>Real gameplay, unedited and unfiltered.</strong> Damn, 29,000 views in 48 hours, lookin' good! <a href="https://youtu.be/CgNDSR__zJg">&#9654; Watch it on YouTube</a></p>
+<p align="center"><a href="https://youtu.be/Mg3keRWQptM"><img src="https://i.ytimg.com/vi/Mg3keRWQptM/maxresdefault.jpg" alt="Out now on PC. Watch the launch video on YouTube: Duke Nukem: Time to Kill in first person" width="100%"></a></p>
+<p align="center"><strong>Out now!</strong> Real gameplay, a whole level in one go. <a href="https://youtu.be/Mg3keRWQptM">&#9654; Watch it on YouTube</a></p>
+
+<p align="center">
+  <a href="https://youtu.be/CgNDSR__zJg"><img src="https://i.ytimg.com/vi/CgNDSR__zJg/maxresdefault.jpg" alt="Watch the first look on YouTube" width="49%"></a>
+  <a href="https://youtu.be/R6r6AKJ87KI"><img src="https://i.ytimg.com/vi/R6r6AKJ87KI/maxresdefault.jpg" alt="Watch THE OLD WEST in first person on YouTube" width="49%"></a>
+</p>
+<p align="center"><strong>More to watch:</strong> <a href="https://youtu.be/CgNDSR__zJg">the first look</a> (damn, 40,000 views in its first week, lookin' good!) and <a href="https://youtu.be/R6r6AKJ87KI">THE OLD WEST</a>.</p>
 
 [Install and play](#install-and-play) | [Controls](#controls) | [Build it](#build-it-yourself) | [Game manual](MANUAL.md) | [Status](documentation/00-status.md) | [Job board](MODERNIZATION_JOBS.md) | [Documentation](documentation/README.md)
 
@@ -518,7 +524,7 @@ distributed.
   changes are in `recomp/patches/time-to-kill-accepted-source.patch`. The components it
   credits, including PCSX-Redux's OpenBIOS (MIT) and libchdr (BSD-3-Clause), are
   listed in its
-  [THIRD_PARTY_ATTRIBUTION.md](https://github.com/RetroPortingToolKit/psxrecomp/blob/main/THIRD_PARTY_ATTRIBUTION.md).
+  [THIRD_PARTY_ATTRIBUTION.md](https://github.com/RetroPortingToolKit/psxrecomp/blob/master/THIRD_PARTY_ATTRIBUTION.md).
 - **[Alexbeav's PS1 Recomps](https://github.com/alexbeavs-ps1-ports/psxrecomp-ports)**
   by Alexbeav: the PS1 recompilation ports and build kits
   this project follows. The `recomp/psxrecomp` submodule is pinned from Alexbeav's

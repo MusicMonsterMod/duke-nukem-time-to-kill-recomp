@@ -5848,3 +5848,13 @@ The first start's line about the daily check stood close under CONFIRM on the ma
 - **2026-12-31:** Three designs were shown (a page that asks once, a box in the corner, no notice); the user chose the page. Before the first main menu, UPDATES says what the check does and asks KEEP IT ON or
 TURN IT OFF (`update_question`, `update_page.inc`); Escape and right click keep it on. The answer is kept in `updates.txt` (`answered`, in place of `told`), so players of an earlier version are asked once too,
 unless they have turned the check off. No connection is made before the answer, nor in that session. The line on the main menu is gone. Checked in game at 16:9 and 4:3: TURN IT OFF, Escape, what is kept. User accepted.
+
+### D78B - The download address on the NEW VERSION page
+
+**Status: Todo (backlog; added 2027-01-01, user request; for the next update). Dependencies: D24V, D78A.**
+
+When UPDATE has opened the browser, the hint line of the NEW VERSION page reads OPENED IN YOUR BROWSER and then the whole address of the GitHub release. It is far longer than the other hints, so
+`credits_line` squeezes it to the width of the page: thin, crowded letters that do not fit the look of the page. NO BROWSER OPENED. THE PAGE IS has the same address (`update_page.inc`, `hint`). Released in v0.1.0-beta.1.
+
+**Acceptance:** the line reads easily and keeps the proportions of the other hints at 16:9 and 4:3. A player whose browser did not open can still find the page. Designs are shown to the user
+first, as an artifact with in-game pictures, and the user picks. Ideas to draw: no address when the browser opened; a short address; the address on lines of its own in small, unsqueezed letters.

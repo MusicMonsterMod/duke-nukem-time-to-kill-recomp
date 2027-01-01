@@ -504,6 +504,17 @@ Work log 2026-12-31: installing with one press, tried on real Windows 11 with De
 - `PSX_PLAYER_BUILD` (runtime option, on for the downloads): no code of the framework's developer tools that runs command lines, and the debug port
   opens only with `--debug-port`.
 
+### D24V1 - Updates under Proton
+
+**Status: Todo (backlog; added 2027-01-01). Dependencies: D24V.**
+
+Found on 2027-01-01 with the Windows download of v0.1.0-alpha.6 under Proton, which was offered v0.1.0-beta.1 by the public version file. UPDATE downloads the file, then the page says WINDOWS OR YOUR ANTIVIRUS DID NOT
+ACCEPT THE FILE. The log: `saving the download: the service, 0x80040154`, class not registered: there is no attachment service (IAttachmentExecute, `update_save.cpp`) in that Proton. Nothing is changed
+and OPEN DOWNLOAD PAGE works, so the player can still update by hand. v0.1.0-beta.1 has the same code. On Windows 11 the service is there and the update is proven (D24V).
+
+**Acceptance:** under Proton, UPDATE installs the new version with saves and settings kept, or the page opens the download page at once and says why in true words. On real Windows nothing changes: a file that Windows refuses
+is still refused, and only a missing service under Wine or Proton counts as missing. Tried with the public download under Proton and on Windows 11.
+
 ### D24W - First Windows test reports
 
 **Status: Done (user-accepted 2026-12-30). Dependencies: D24N.** Parent of D24W1-D24W6.
@@ -924,6 +935,15 @@ damaged memory cards all opened the title at full speed or showed a page. Movies
 Not tested: Windows itself, other display settings carried over, v0.1.0-alpha.2.
 
 Tests: `ttk-memcard-test`, five in `test_first_start.py`.
+
+### D24AB - Downloads count in the README
+
+**Status: Todo (backlog; added 2027-01-01, user request). Dependencies: D24.**
+
+GitHub counts every download of a release file but shows the number only through its public API. A badge in the README's row can show the total of all releases.
+
+**Acceptance:** the badge matches the look of the others, shows the total of the files players download (not `SHA256SUMS`, if the badge service can leave it out) and links to the releases. It waits a few days after the release, until the
+number says something; the user decides when it goes in. The count is of downloads, not of people, and our own checks are in it.
 
 ### D25 — Modernized edition release acceptance
 

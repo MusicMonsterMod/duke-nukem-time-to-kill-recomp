@@ -1,4 +1,6 @@
-# Duke Nukem: Time to Kill - PC game manual
+# Duke Nukem: Time to Kill - PC game manual, full reference
+
+**Just want to play?** Read the [game manual](MANUAL.md). It is short, and it has pictures. This is the long list of every setting and detail.
 
 This project brings your USA PlayStation copy of **Duke Nukem: Time to Kill** to PC. It is a development build: the opening level and movies are running smoothly, while full-game accuracy is still being checked. Modern controls are being implemented first for third-person play; first-person remains planned. Vanilla uses the original controls below. Modernized has a first-level preview of camera-relative WASD and an independent mouse camera. A guarded mouse-aiming and crosshair preview is now available; weapon and state coverage remains limited (see below).
 

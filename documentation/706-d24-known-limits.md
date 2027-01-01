@@ -1,6 +1,6 @@
-# D24 - Known limits of the first alpha
+# D24 - Known limits
 
-Date: 2026-12-30. For version 0.1.0-alpha.4. **This is a private alpha**: the downloads go to invited testers only and are not published. The source is public. Where nothing else is said, the
+Date: 2027-01-01. For version 0.1.0-beta.1, the first public release. Where nothing else is said, the
 numbers were measured on candidate 8 (0.3.6), whose Linux program is the first alpha's byte for byte.
 
 ## What you need
@@ -14,11 +14,18 @@ numbers were measured on candidate 8 (0.3.6), whose Linux program is the first a
 - The first start sets the game up from your disc. It takes some minutes, once: about 3 to 6 in our tests. You can stop
   it; it goes on at the next start. Later starts go straight in.
 - Saves and settings are kept outside the download, so you can replace it with a newer version.
-- Saves made with an older build of this project open in the alpha. Saves made in the alpha do not open in the older
+- Saves made with an older build of this project open in this version. Saves made in this version may not open in an older
   build. Copy your saves first if you use both.
 - Windows may say that it protected your PC, because the program is not signed. Choose "More info", then "Run anyway".
 - The Flatpak has no network access and sees only the disc image or folder you choose. A `.cue` alone does not work there:
   choose the `.bin`, `.img` or `.chd`, or the whole folder.
+
+## New in 0.1.0-beta.1
+
+- The game looks for new versions once a day and can install them with one press (not the Flatpak). OPTIONS > UPDATES turns it off.
+- The Freezethrower works as in Duke 3D. STREAMER MODE has a free song in the intro.
+- Mantling no longer loses its hold, and the camera no longer jumps at the top.
+- Gaps, wrong textures and missing water repaired in several levels.
 
 ## New in 0.1.0-alpha.4
 
@@ -89,6 +96,8 @@ numbers were measured on candidate 8 (0.3.6), whose Linux program is the first a
 - Tested: Proton 11.0 and Wine 9.0 with candidate 8, Proton 10.0 with an earlier one; 0.1.0-alpha.1 passed one first start under
   Wine. Other versions: unknown. We recommend Proton.
 - Wine 9.0 with an NVIDIA card reports a 240 Hz display as 50 Hz, so AUTO and 240 show 50 pictures a second.
+- Wine 9.0: installing a newer version over an older one does not work, because this Wine lacks a Windows function. The old version should stay (not tried).
+  Proton 9 and later have that function. On Linux, the Linux downloads are the simplest choice.
 - Wine 9.0: exclusive fullscreen took more than two minutes to appear. Leave WINDOW alone or use F11 (borderless). The game also stands still
   for 5 to 8 seconds once at every start.
 - POWER SAVER cannot reach the system under Proton. Use the launch option in the manual.
@@ -108,7 +117,7 @@ numbers were measured on candidate 8 (0.3.6), whose Linux program is the first a
 | Sleep and wake of a laptop | Only imitated by stopping the game for a time |
 | Antivirus programs other than Microsoft Defender, Avast Free and Malwarebytes | Not tested |
 | Double-click, software center, file dialogs, taskbar icon and fullscreen on a normal Linux desktop | Not tried by a person. The Flatpak was tried in a small test desktop only |
-| Long play from start to end | Not done with the downloads. All 21 levels were loaded and walked in for ten seconds |
+| Long play from start to end | The whole game was played through on Linux while this version was made, not with a download |
 
 ## What testers can help with most
 

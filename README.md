@@ -1,5 +1,5 @@
 <p align="center">
-  <img src=".github/readme/banner.jpg" alt="Duke Nukem: Time to Kill - Recompiled. Duke fires in a Los Angeles street at night, captured in this build." width="100%">
+  <img src=".github/readme/banner.jpg" alt="Duke Nukem: Time to Kill - Recompiled. Duke fires in a Los Angeles street as an explosion goes off behind a burnt-out car, with a giant red-eyed pig cop up front." width="100%">
 </p>
 
 <p align="center">
@@ -26,13 +26,15 @@ European disc (SLES-01515) is a different release and will not work.
 <p align="center"><a href="https://youtu.be/CgNDSR__zJg"><img src="https://i.ytimg.com/vi/CgNDSR__zJg/maxresdefault.jpg" alt="Watch the gameplay video on YouTube: Duke Nukem: Time to Kill in first person on PC" width="100%"></a></p>
 <p align="center"><strong>Real gameplay, unedited and unfiltered.</strong> Damn, 29,000 views in 48 hours, lookin' good! <a href="https://youtu.be/CgNDSR__zJg">&#9654; Watch it on YouTube</a></p>
 
-[Install and play](#install-and-play) | [Controls](#controls) | [Build it](#build-it-yourself) | [Game manual](GAME_MANUAL.md) | [Status](documentation/00-status.md) | [Job board](MODERNIZATION_JOBS.md) | [Documentation](documentation/README.md)
+[Install and play](#install-and-play) | [Controls](#controls) | [Build it](#build-it-yourself) | [Game manual](MANUAL.md) | [Status](documentation/00-status.md) | [Job board](MODERNIZATION_JOBS.md) | [Documentation](documentation/README.md)
 
 ## Install and play
 
-The alphas go to invited testers for now. The first public one will be on the
-[Releases](https://github.com/MusicMonsterMod/duke-nukem-time-to-kill-recomp/releases)
-page. Installing is the same for both: no tools and no commands.
+**[Download the newest version](https://github.com/MusicMonsterMod/duke-nukem-time-to-kill-recomp/releases)** for Windows or Linux. There are no tools to
+install and no commands to type.
+
+**This is a beta.** It is still in development and there will be bugs. If you find one,
+[tell me](https://github.com/MusicMonsterMod/duke-nukem-time-to-kill-recomp/issues).
 
 **You need** your own disc image of the USA game, SLUS-00583 (`.cue` with
 `.bin`, `.img` with `.ccd`, `.bin` or `.chd`); 64-bit Windows 10 or 11, or 64-bit
@@ -353,9 +355,20 @@ Every picture is from this build, at 1024x576.
 
 ### Four eras, four outfits
 
-| Los Angeles | The Old West | Medieval | Ancient Rome |
-| :---: | :---: | :---: | :---: |
-| ![Duke in Los Angeles](.github/readme/duke-la.jpg) | ![Duke in the Old West](.github/readme/duke-west.jpg) | ![Duke in the Middle Ages](.github/readme/duke-medieval.jpg) | ![Duke in Ancient Rome](.github/readme/duke-rome.jpg) |
+<table>
+  <tr>
+    <th align="center" width="25%">Los Angeles</th>
+    <th align="center" width="25%">The Old West</th>
+    <th align="center" width="25%">Medieval</th>
+    <th align="center" width="25%">Ancient Rome</th>
+  </tr>
+  <tr>
+    <td align="center" width="25%"><img src=".github/readme/duke-la.jpg" alt="Duke in Los Angeles" width="180"></td>
+    <td align="center" width="25%"><img src=".github/readme/duke-west.jpg" alt="Duke in the Old West" width="180"></td>
+    <td align="center" width="25%"><img src=".github/readme/duke-medieval.jpg" alt="Duke in the Middle Ages" width="180"></td>
+    <td align="center" width="25%"><img src=".github/readme/duke-rome.jpg" alt="Duke in Ancient Rome" width="180"></td>
+  </tr>
+</table>
 
 ### Original art
 
@@ -396,6 +409,22 @@ of the extras. It is for one launch: add `--vanilla` when you start the game.
 
 </details>
 
+## How it was made
+
+I used AI tools all the way through this project, and I would rather just tell you.
+They helped me write the code, work out how the 1998 game does things, and test it.
+
+A lot of the art is my own work, made by hand. AI tools helped with some of the rest,
+and I directed how it should look.
+
+It was never one prompt and out came a game. It took more than three months. I decided
+what to build and how it should feel, played it over and over, and sent things back
+until they were right: how Duke grabs a ledge, how fast he walks, how the Freezethrower
+fires. Before this release I played the whole game, start to finish.
+
+The direction, the care and the attention to detail are mine. I hope you can feel
+that when you play it.
+
 ## Build it yourself
 
 Linux is where the game is made and tested most. The Windows version is new.
@@ -422,7 +451,7 @@ python3 recomp/tools/local/run.py
 ```
 
 The game starts in Modernized; `run.py --vanilla` plays the original for one
-launch. The [manual](GAME_MANUAL.md) covers controls and options. For an
+launch. The [manual](MANUAL.md) covers controls and options. For an
 existing clone, run `git submodule update --init --recursive` first.
 
 #### Optional: the optimized build
@@ -432,8 +461,8 @@ game, build it again with link-time and profile-guided optimization (LTO+PGO)
 and install that executable. It is the one to use on older hardware: it is
 how the game is played on an older laptop and on a low-power PC with integrated
 graphics. It makes no compromise: the same game, features and settings, built
-from the same source with the same math; only the speed changes. **The first
-release will ship this build.**
+from the same source with the same math; only the speed changes. **The
+downloads are this build.**
 
 ```bash
 .venv/bin/python recomp/tools/local/optimized_build.py pgo
@@ -534,9 +563,9 @@ distributed.
   by **MichelleGrobler** (Freesound), distributed through **freesound_community**
   on Pixabay under the Pixabay Content License.
   [Audio notes](recomp/assets/audio/README.md).
-- **README images**: captured from this build. The banner lettering is set in
-  Time to Kill's own Big and Medium Italic fonts, in the game's gold and this
-  project's Console steel and Stats beige colors.
+- **README images**: captured from this build. The banner is a poster I put
+  together from captures of this build, with the title in the game's own
+  lettering, like the main menu.
 - **Game icon** (window, taskbar, launcher and executable): my own capture
   from this build, composited by Music Monster with the public-domain
   ["KaBoom"](https://commons.wikimedia.org/wiki/File:KaBoom_(8248032542).jpg)

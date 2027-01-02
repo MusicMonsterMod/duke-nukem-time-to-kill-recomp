@@ -110,6 +110,7 @@ Statistics research (D20E): kills, the enemy total for X OF Y, shots and hits: [
 - [D12G third-person crouched kick: options and build](686-d12g-crouched-kick-options.md) - [standalone artifact](artifacts/third-person-crouched-kick.html)
 - [D17CL a roofed room never shows over a wall](689-d17cl-roofed-rooms.md).
 - [D08AM JUMP MOMENTUM: A and D steer a jump without forward](728-d08am-jump-momentum.md).
+- [D79 mod system: what is possible and the plan](733-d79-mod-system-plan.md).
 - [D75 RetroAchievements: what is possible and the plan](727-d75-retroachievements-plan.md).
 - [D08AL faster walks, the compact jump and JUMP WEIGHT SOURCE](726-d08al-walks-and-jump-look.md).
 - [D41AH lamp halos hidden by the floor in front of them](725-d41ah-lamp-halo-depth.md).

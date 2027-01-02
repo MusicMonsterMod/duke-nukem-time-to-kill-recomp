@@ -3883,3 +3883,82 @@ The setup window carries a two-line notice beside CANCEL.
 The page that asks for a new setup now keeps its window for the setup, so on
 Windows the setup and the game after `--setup-again` should open with the keyboard.
 Open: a Windows check of the keyboard focus.
+
+### D79 - Mod system
+
+**Status: V2 (post-release; user request 2027-01-01). Dependencies: none.**
+
+Let people add to the game and change it without touching the source. Design, findings and sources:
+[note 733](../documentation/733-d79-mod-system-plan.md). Each stage is useful alone; the suggestion is to commit to D79A-D79C only.
+
+Fixed for every stage: a mod is a zip or a folder in `mods/` beside `game/`; the mod at the top of the list wins; the disc is never changed; Vanilla
+ignores mods; no native code from a mod; portable code only; no tools and no commands for the player.
+
+**Acceptance:** the stages chosen by the user are done.
+
+**2027-01-01:** researched (other games, this code, two checking passes) and mocked up. Nothing built.
+
+### D79A - Mods folder, MODS page and install
+
+**Status: V2 (post-release; user request 2027-01-01). Dependencies: D79.**
+
+- `mods/` beside the download's `game/`; the Flatpak needs its own answer.
+- **First:** `refresh_resources` in `recomp/tools/local/player.py` drops what a player puts in the framework's `mods/packages` at an update or SET UP AGAIN. Fix it or keep player mods out of that folder, with a test.
+- MODS page in `game_menu.cpp`: list, switch, order, preview, author, looks only or changes play; usable with a controller.
+- Drop a file on the window, or put it in the folder: the same result. Changes start with the next launch.
+- A broken mod is skipped and named. Size, path and picture checks before anything is opened. A start without mods after a crash.
+- Replace movies and the five music tracks.
+
+**Acceptance:** a person who has never used a mod installs a music mod without help, updates the game and still has it.
+
+### D79B - Textures and sounds by name
+
+**Status: V2 (post-release; user request 2027-01-01). Dependencies: D79A.**
+
+- Names for world textures first, then sounds and voices; the sound test's list is the start of the catalog. The naming is versioned and fixed before the first public pack.
+- EXPORT writes the player's own pictures and sounds to a folder with those names. They stay on that computer.
+- One replacement picture, recolored by the game's palettes, with an optional picture for one palette.
+- Filtering, mipmaps, soft cutout edges and a memory budget; measured on the field laptop.
+- A sample mod with our own art and a one-page guide.
+
+**Acceptance:** one level has a texture pack that runs well on the field laptop.
+
+### D79C - Text files that change play
+
+**Status: V2 (post-release; user request 2027-01-01). Dependencies: D79B.**
+
+- One text file a level: props, pickups, enemies the level already loads, lamps. Placement shares work with D17BF8D2.
+- A collected pickup stays collected after a load. Added objects share 32 slots with dropped items.
+- Health and damage as named values applied in host code; writing the guarded weapon table turns the Modernized controls off.
+- Weapon and prop models up to 255 vertices, with grip, size and muzzle offsets. Plants are props, so better trees come here; wind sway is a small extra.
+- Saves and savestates record the mods that change play and ask when one is missing. Mod memory is reserved at a fixed size on every start.
+
+**Acceptance:** two mods change the same level and both work.
+
+### D79D - The flashlight and the parts it needs
+
+**Status: V2 (post-release; user request 2027-01-01). Dependencies: D79C.**
+
+A flashlight built into the game, off by default. It brings what later items need: a cone light in the renderer, a few spare keys for mods, an item slot outside the
+original's full list, a battery and saved values. Night vision is the pattern to copy. L is free in the key list; F is read while the map is open.
+
+**Acceptance:** a mod changes the flashlight's color, reach, angle, battery and sound without our help.
+
+### D79E - Scripts
+
+**Status: V2 (post-release; user request 2027-01-01). Dependencies: D79D.**
+
+Luau is the suggestion, not a decision. A trial comes first: one script in the game, its cost measured, and attempts to break out of it; console support checked.
+Scripts run once per game update on the game thread, never in redraw workers; lasting values live in a table kept with the save; time and memory are limited for each mod.
+
+**Acceptance:** a script cannot crash the game or reach anything outside it.
+
+### D79F - Maps and new creatures
+
+**Status: V2 (post-release; user request 2027-01-01). Dependencies: D79C, D36R.**
+
+Most of the level format can be read; nothing here writes it. First one room on the game's grid with its own collision in a hidden level slot, within the level
+geometry rules (note 617), ending by D36R's framework. Then decide on an editor, probably Blender. New creatures start as variants of a ground
+shooter; enemies from other levels are D17BF8F and D17BF8G.
+
+**Acceptance:** Duke enters the test room, fights in it and leaves through an exit.

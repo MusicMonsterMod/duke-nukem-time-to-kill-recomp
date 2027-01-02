@@ -3840,6 +3840,22 @@ Acceptance: with the button held he takes hold as soon as he touches a face he c
 Work log 2026-12-29: Grab's own Cross turns him square to the face he stands before, a waiting grab stands him still and asks again, and AUTO CLIMB leaves pushable objects alone while Grab is held.
 A refused turn is put back. The original still decides every grab. User accepted.
 
+### D08T15 - Push and pull in the CLASSIC play style
+
+**Status: Todo (for beta 2). Dependencies: D08T3, D19Z14.**
+
+A player of 0.1.0-beta.1 reports: with PLAY STYLE CLASSIC, Duke starts the push or pull animation, slowly backs away from the object, and the object does not move. Level not given; the alley dumpster in TIME TO KILL is the first place to try.
+
+Acceptance: in CLASSIC, the original push and pull move the dumpster and a Duke-symbol block as in Vanilla, with keyboard and controller; MODERN, SOURCE and Vanilla unchanged; a switch of style during a push leaves nothing stuck.
+
+Research 2027-01-02 (code read only, not reproduced in game):
+
+- Likely cause: `push_manual_prepare` (`recomp/src/ttk/push.inc`) ends any shove (animations 119 and 120) that Grab does not own, to clean up after a loaded save. It asks for Modernized, not for the modern control scheme. In CLASSIC the original Cross owns the shove, so it is put back to the hold (121) at every player update.
+- Grab on Alt does not help: the snapshot is inactive with CONTROL SCHEME LEGACY, which takes the same branch.
+- It is not tied to one object, so every pushable object should be affected. Vanilla never reaches it.
+- Fix to try: leave the original shove alone when `input_modern_controls()` is false, but still release a shove that our own mover started. Add a CLASSIC case to the push group of `ttk-controls-test`.
+- Expected way round until then (not tried): MODERN for the push, then back to CLASSIC.
+
 ### D08U - Top-of-ladder mount: grab a ladder from a platform and climb down
 
 **Done (2026-10-01, user-accepted).** E at a ladder top lowers Duke onto it through

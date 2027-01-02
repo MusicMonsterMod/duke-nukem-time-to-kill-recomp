@@ -6398,3 +6398,17 @@ A narrow slot near the top of each gate pillar showed the sky.
 
 - Places: `NAME 26 4680 -2546 -29208 90`, `NAME 26 5557 -2559 -1548 90`, `NAME 26 14859 -2553 -1541 270`, `NAME 26 15119 -2559 -28865 269`.
 - **2026-12-31:** Reported by the user. The disc's level data ends the pillars' upper halves 128 above their ledge. Their lower corners are drawn one grid step lower, on the ledge (Polymorph). All four places compared in game; no other level has the fault.
+
+### D17CS - CLASSIC play style: camera behind walls and sky over the view
+
+**Status: Todo (for beta 2). Dependencies: D17BL, D19Z14.**
+
+A player of 0.1.0-beta.1 reports two faults with PLAY STYLE CLASSIC: the camera sometimes stays behind geometry, apparently where enemies come out of a closet, and the sky sometimes seems to be drawn in front of everything. Levels not given; DUKE HILL is the first place to try for the sky.
+
+Acceptance: both found in game and compared with Vanilla at the same place; the sky never covers the view in CLASSIC; the camera is either shown to be the original's own behavior or repaired; MODERN, SOURCE and Vanilla unchanged.
+
+Research 2027-01-02 (code read only, not reproduced in game):
+
+- CLASSIC uses the original camera; the tight-space camera needs the independent one. The camera part may be the original's own behavior.
+- CLASSIC does not change the renderer, so the sky is ours to check. The two may be one fault: with the camera in a wall, the eye can be outside every room near its own. `eye_room_for` (`recomp/src/ttk/eye_room.inc`, D17BL) then keeps the game's room, and a walk from a room the eye is not in can find no opening, which leaves only the sky.
+- First check: `DNTTK_EYE_ROOM_TRACE=1` and the `eye_room_unfound` count while the original camera is pressed into walls. If the count rises with the sky, that is the cause.

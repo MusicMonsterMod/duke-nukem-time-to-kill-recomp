@@ -144,6 +144,10 @@ static void sidearm_loan_close() {
 // weapon-owned upper pose (table 0x800c2824 bit 8), lent for this call only
 // and put back at the Action's entry (next after the call), else at this
 // update's fire request entry or the next player update.
+// D12H: a refusal at a wall stands Duke still (63) and its animation start
+// (0x800493a4) comes next, then the upper-body code of the same update, which
+// took the lent ready pose for a drawn weapon: holstered, he fired the last one
+// at every click. So the pose goes back at that animation start too.
 static constexpr unsigned fire_refusal_pose=5;   // the sidearm's ready pose, bit 8 set
 static PSX_RL bool fire_upper_lent;
 PSX_RL_COPY(fire_upper_lent)

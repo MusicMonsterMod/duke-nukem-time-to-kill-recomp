@@ -13,7 +13,8 @@ Times are from the fire press to the thrown object leaving the hand (the hand
 empties during the throw track), on the game's monotonic clock
 (`DNTTK_THROW_TRACE`). Duke 3D: the D10H1 instrumented EDuke32 lab copy
 (private home and save copy; per-tic kickback, weapon and `HEAVYHBOMB` sprites
-added for this job), 30 tics a second. Duke is about 1040 TTK units tall;
+added for this job), 30 tics a second. Duke is about 1040 TTK units tall
+(corrected by note 734: 819 as he stands, about 882 straight);
 Duke 3D's eye height is 608 Build units (38 << 8 z), so ranges are also given in
 Duke heights.
 

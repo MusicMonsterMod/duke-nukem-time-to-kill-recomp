@@ -1,3 +1,7 @@
+## 2027-01-02 - D12H: kicks and view changes, and a weapon firing unarmed (Done)
+
+[D12H](../jobs/first-person.md#d12h---the-original-kick-starts-when-the-view-changes): a kick asked for while the view changes carries on as the new view's quick kick; the third-person kick no longer steps forward; holding Fire into a wall no longer leaves an unarmed Duke firing his last weapon; kicks, shots and weapon changes are in the session log. User accepted. D36W (first-person weapons and kick, research) is in progress: [note 734](734-d36w-first-person-weapons-and-kick-research.md).
+
 ## 2026-12-30 - D77: Freezethrower as in Duke Nukem 3D (Done)
 
 [D77](../jobs/weapons-combat.md#d77---freezethrower-as-in-duke-nukem-3d): ice takes health and only the last hit freezes, for enemies and for Duke; a touch no longer shatters; Duke kicks frozen enemies by himself. ADVANCED > COMBAT > FREEZETHROWER: ORIGINAL goes back; Vanilla unchanged. Measured in the game in both settings ([note 729](729-d77-freezethrower.md)).

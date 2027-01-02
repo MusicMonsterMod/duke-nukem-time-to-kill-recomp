@@ -37,11 +37,23 @@ class RuntimeContract(unittest.TestCase):
         self.assertIn('j<5 || !tp_active ? w : tp_air ? 0 : w*(1-hop.run)', text)
 
     def test_a_kick_never_caps_the_run(self):
-        # D12F: first-person speed; the 35 unit step is only for a kick not run into.
+        # D12F: first-person speed. D12H: and no kick moves Duke forward by itself.
         controls = (ROOT / 'src/ttk/modern_controls.cpp').read_text()
         self.assertNotIn('tp_kick_pace', controls)
         self.assertIn('ttk::hop_root(cpu);', controls)
-        self.assertIn('if(t>=tp_kick_snap && hop.running) tp_stepped=true;', (ROOT / 'src/ttk/tp_kick.inc').read_text())
+        kick = (ROOT / 'src/ttk/tp_kick.inc').read_text()
+        self.assertNotIn('tp_kick_step', kick)
+        self.assertNotIn('psx_mod_write_word(player+4,', kick)
+
+    def test_a_view_change_never_leaves_a_kick_to_the_original(self):
+        # D12H: the eye view takes requests from half the blend, third person at
+        # its end; kick_view_changing covers what lies between.
+        kick = (ROOT / 'src/ttk/kick.inc').read_text()
+        self.assertIn('return fp_blend>=0.5 &&', kick)
+        self.assertIn('fp_blend>0 && fp_blend<0.5', kick)
+        convert = kick[kick.index('static void kick_convert'):]
+        self.assertLess(convert.index('kick_view_changing()'), convert.index('kick_eye_ready()'))
+        self.assertIn('kick_wait()', (ROOT / 'src/ttk/shortcuts.inc').read_text())
 
     @unittest.skipUnless(shutil.which('g++'), 'g++ required')
     def test_the_planted_boot_does_not_slide(self):

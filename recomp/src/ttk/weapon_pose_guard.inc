@@ -60,6 +60,26 @@ static void weapon_pose_guard() {
         weapon_pose_repairs,weapon,weapon_pose_last_lower,sidearm_loans,sidearm_loan_repairs,
         mantle_upper_handoffs,mantle_upper_restores,hang_drop_handoffs,door_uses);
 }
+// D12H, the other way round: equipment 0 with the upper body in a drawn weapon's
+// ready or firing pose (5..40), which fires +0x3b9 though Duke holds nothing. The
+// cause is fixed (fire_cross_obstacle_refuse); a game saved in that state still
+// has it. The upper goes back on the legs.
+static PSX_RL unsigned weapon_ghost_updates,weapon_ghost_repairs;
+PSX_RL_COPY(weapon_ghost_updates) PSX_RL_COPY(weapon_ghost_repairs)
+static void weapon_ghost_guard() {
+    const unsigned lower=psx_mod_read_half(player+0x60),upper=psx_mod_read_half(player+0x74);
+    if(!input_modernized() || !gameplay_context() || !player_identity_ready() || psx_mod_read_byte(player+0x233)!=0 ||
+       psx_mod_read_byte(player+0x3b8)!=0 || upper<5 || upper>40 || !land_gait_anim(lower) ||
+       psx_mod_read_byte(player+0x22c)!=0 || psx_mod_read_byte(player+0x22d)!=0 || psx_mod_read_byte(player+0x27d)!=0 ||
+       (psx_mod_read_word(player+0x224)&0x2cdu) || (int16_t)psx_mod_read_half(player+0x32)<=0 || (psx_mod_read_word(player)&0x20002) ||
+       mantle_upper_pending || hang_drop_pending || sidearm_loan || door_window || sidearm_climb_live) {weapon_ghost_updates=0;return;}
+    if(++weapon_ghost_updates<6)return;   // about 0.2 s
+    weapon_ghost_updates=0;
+    for(unsigned i=0;i<0x14;i+=4)psx_mod_write_word(player+0x74+i,psx_mod_read_word(player+0x60+i));
+    psx_mod_write_word(player+0x224,psx_mod_read_word(player+0x224)&~0x100u);
+    ++weapon_ghost_repairs;
+    std::fprintf(stderr,"[TTK weapon] unarmed Duke was in weapon pose %u (%u): the arms go back on the legs' clip %u\n",upper,weapon_ghost_repairs,lower);
+}
 static const char* weapon_pose_debug_json() {
     static char buffer[128];
     std::snprintf(buffer,sizeof buffer,"{\"repairs\":%u,\"bad_updates\":%u,\"last_lower\":%u,\"last_weapon\":%u,\"stuck\":%s}",

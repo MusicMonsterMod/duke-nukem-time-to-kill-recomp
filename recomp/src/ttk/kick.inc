@@ -185,6 +185,25 @@ static double kick_reach() {
 static bool kick_eye_ready() {return fp_blend>=0.5 && orbit_valid && fp_policy.capable &&
     !(psx_mod_read_word(player)&0x20002u) && identity();}
 static void kick_cancel() {if(kick_active) ++kick_cancels;kick_active=false;kick_queued=false;}
+// D12H: while the view changes, the eye view's kick needs half the blend and the
+// third-person one its very end, so a kick asked for in between belonged to
+// neither and the original's 112..115 ran. It waits here instead and starts as
+// the new view's quick kick (tp_kick_update). With KICK ORIGINAL the original
+// stays what a change to third person leads to.
+static PSX_RL bool kick_waiting;
+PSX_RL_COPY(kick_waiting)
+static PSX_RL uint64_t kick_waits,kick_carries;
+PSX_RL_COPY(kick_waits) PSX_RL_COPY(kick_carries)
+static bool tp_kick_quick();   // tp_kick.inc
+static bool kick_view_changing() {
+    return input_modernized() && independent_camera() && fp_blend>0 && fp_blend<0.5 && player_identity_ready() &&
+        (fp_policy.effective || tp_kick_quick());
+}
+static bool kick_wait() {
+    if(!kick_view_changing()) return false;
+    if(!kick_waiting) ++kick_waits;
+    kick_waiting=true;return true;
+}
 // Q in the eye view, a held attack with the Boot, or a converted original
 // request. One kick at a time; a Q during a kick queues the next one, so
 // rapid presses chain back to back as a held attack with the Boot does.
@@ -306,7 +325,10 @@ static void kick_update(CPUState* cpu) {
     const unsigned animation=psx_mod_read_half(player+0x60);
     if(animation<112 || animation>115) {orig_impacted=false;orig_kick_anim=0;}
     const auto& f=input_snapshot(Context::Gameplay);
-    if(kick_active && !kick_eye_ready()) {kick_cancel();return;}
+    if(kick_active && !kick_eye_ready()) {
+        if(kick_queued || f.held[quick_kick]) kick_wait();   // D12H: a chain carries on in the new view
+        kick_cancel();return;
+    }
     if(kick_active && kick_frame()>=kick_frames) {
         // Chain: a queued Q, or Q held (repeats like a held attack).
         const bool again=kick_queued || f.held[quick_kick];
@@ -392,8 +414,14 @@ static void kick_sphere_entry(CPUState* cpu) {
 static void kick_convert(CPUState* cpu,uint32_t ra) {
     const unsigned animation=psx_mod_read_half(player+0x60);
     if(cpu->gpr[4]!=player || (ra!=0x8005a3a0 && ra!=0x8005a490 && ra!=0x8005a4d0) ||
-       animation<112 || animation>115 || psx_mod_read_half(player+0x68)!=0 || !kick_eye_ready()) return;
-    if(input_snapshot(Context::Gameplay).held[fire]) {kick_request();++kick_converts;}
+       animation<112 || animation>115 || psx_mod_read_half(player+0x68)!=0) return;
+    const auto& f=input_snapshot(Context::Gameplay);
+    if(kick_view_changing()) {   // D12H
+        if(f.held[fire] || f.held[quick_kick]) kick_wait();
+        else ++kick_suppressed;
+    }
+    else if(!kick_eye_ready()) return;
+    else if(f.held[fire]) {kick_request();++kick_converts;}
     else ++kick_suppressed;
     psx_mod_write_half(player+0x60,63);psx_mod_write_half(player+0x68,0);psx_mod_write_half(player+0x6a,0);
 }

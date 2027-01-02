@@ -3904,6 +3904,32 @@ Acceptance: the forearm is still or moves smoothly in every mode with a weapon o
 Work log 2026-12-29: the upper body kept its running swing through the climb while the gun stood still in the view. The arm now follows the gun's own pose in every mode, not only on the ground and in flight.
 Mantle: 6 to 14 pixels rms before, 0.15 to 0.32 after; swimming up to 17 before, 0 after; crouching up to 6.5 before, under 0.5 after. User accepted.
 
+### D36W - Why the first-person weapons and kick look small and detached
+
+Status: In progress (research only; user request 2027-01-02). Depends on D36H, D36J3, D36N, D36O, D14B.
+
+The first-person weapons are the game's third-person models posed in front of
+the eye. A few players have said the weapons look small and the kick does not
+line up. Find the causes with measurements, compare with PC shooters that do
+this well with 3D weapon models (Quake, Half-Life, Hexen II, Half-Life 2; no
+sprite weapons, user decision), review the kick the same way, and propose
+follow-up jobs with costs and risks.
+
+Acceptance: a written report with every weapon measured, the same measures for
+the reference games, the causes ranked by evidence, the kick covered, options
+with test pictures from our own game, and proposed follow-up jobs. No gameplay
+code changes in this job.
+
+Work log:
+
+- 2027-01-02: research presented, [note 734](../documentation/734-d36w-first-person-weapons-and-kick-research.md). All 14 weapons measured
+  against Quake and Half-Life; an independent check of the conclusions corrected
+  five of them. Distance makes the Desert Eagle, Gatling and thrown weapons
+  small; most other two-handed guns have a normal size and need a better pose;
+  the kick's leg should rise from below. Six weapons improve with placement
+  alone. Five follow-up jobs proposed. No gameplay code changed. Limits: still
+  pictures on one street; ultrawide, climbing and costumes not checked.
+
 ### D65 - Left hand meets the crossbow grip
 
 **Status: Done, user-accepted 2026-11-29 (filed 2026-11-29
@@ -3996,3 +4022,56 @@ worse than before; the left hand no longer touches the crossbow at all.
 **2026-11-29 - closeout (Done).** User accepted. The round 2 glove seat is the
 accepted build. Not covered by pictures: the Crossbow draw (logged lifts
 only), crouching and swimming.
+
+### D12H - The original kick starts when the view changes
+
+Status: Done, user-accepted 2027-01-02. Depends on D12A, D12E3.
+
+Reported while trying the D36W kick: changing views started the original's kick,
+and near the end a pistol, a kick and a crossbow seemed to go at once with Duke
+unarmed.
+
+Confirmed: with the Boot selected and Fire held, changing from first to third
+person starts animation 112 to 115 (6 of 6 tries, with and without the D36W trial
+values). The session log shows 113 to 115 at four changes. Cause, from the code:
+the first-person kick takes an original request only from half of the view blend
+(`kick_eye_ready`, `fp_blend>=0.5`) and the third-person kick only at its end
+(`tp_kick_convert`, `fp_blend>0` returns), so a request in between runs as the
+original. It lasts about a second and can overlap the next first-person kick.
+
+Also reported: Duke creeps forward while kicking in third person. That was the 35
+unit step of D12E1, taken on every kick: held kicks chain every 350 ms, so about
+100 units a second. The user chose to remove it.
+
+Acceptance: no original kick at any point of a view change, in either direction,
+with Fire or Q held; the quick kick carries on in the new view; Vanilla and the
+ORIGINAL third-person kick unchanged; the weapon report reproduced or ruled out.
+
+Work log:
+
+- 2027-01-02: three fixes and a log; no framework change.
+  - View change (`kick.inc`, `tp_kick.inc`, `shortcuts.inc`): a kick asked for with
+    Fire or Q between the two views' own ranges waits (`kick_wait`) and starts as the
+    new view's quick kick; a chain carries on across the change. KICK: ORIGINAL still
+    gives the original kick on the way to third person.
+  - The step is gone (`tp_kick_step`).
+  - Weapons firing while unarmed: reproduced and explained. Cause: D08Z13
+    (`fire_cross_obstacle_refuse`). Fire held while walking into a wall lends Duke a
+    ready weapon pose (5) so that the original does not climb; it was put back only at
+    the fire request, after the upper-body code of the same update had taken it for a
+    drawn weapon and started the firing pose. Equipment stayed 0, and every later click
+    fired the weapon drawn last, along with the kick. The code before this job does it
+    too. The pose now goes back at the next animation start (`0x800493a4`), before that
+    code. `weapon_ghost_guard` repairs a game saved in that state and logs it; the guard
+    did not act in any test run.
+  - `action_log.inc`: kicks, shots and weapon changes with the view and poses go to the
+    session log as `[TTK action]` lines (Modernized, at most 3000 a session).
+  - Evidence, private offscreen runs: 36 view changes with Fire and 36 with Q held, no
+    original kick in the game's log; 35 of 35 still original with KICK: ORIGINAL; 0 units
+    moved in 4 s of held kicks. Three random-input runs that each reached the unarmed
+    firing twice before (also on the previous code) gave 363 inputs without one shot.
+    `ttk-controls-test` passes with a new group for the lent pose; Python suite passes.
+  - Limits: the weapon fired is the one drawn last, so a pistol and a crossbow in turn
+    fit this cause, but that exact pair was not reproduced. Vanilla was not run; every
+    change is behind the Modernized check.
+- 2027-01-02: User accepted.

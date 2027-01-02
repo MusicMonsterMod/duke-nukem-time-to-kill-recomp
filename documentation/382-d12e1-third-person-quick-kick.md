@@ -1,5 +1,7 @@
 # D12E1 - Third-person quick kick (legs layer)
 
+Since D12H (2027-01-02) the 35 unit forward step described here is gone: held kicks crept Duke forward.
+
 2026-11-04. **Done (accepted by the user 2026-11-04, revision 3).** Implements the locked design in
 [note 381](381-d12e-third-person-kick-research.md) section 6. Candidate
 executable `674bf8c7ff7ecf130e5fe6acffd29ded6c45598b0dbdc2123c5527416ca2d02a` (revision 1); revision 2 `eea4298d3c9c5b0356b3b06378b4ebe829331006a1b745cbbdf71181213a83fa`.

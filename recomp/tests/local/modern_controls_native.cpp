@@ -1784,6 +1784,21 @@ int main(int argc,char** argv) {
         ttk::input.active=false;assert(cross(0x8005384c,p)==3);ttk::input.active=true;
         ttk::modern=false;assert(cross(0x8005384c,p)==3);ttk::modern=true;
         ttk::grab_owns=false;
+        {
+            // D12H: fire held at a wall, holstered. The obstacle call is refused with a
+            // lent ready pose, gone again at the next animation start, before the upper
+            // body's own code can fire with it.
+            const unsigned equipment=psx_mod_read_byte(p+0x3b8),lower=psx_mod_read_half(p+0x60),upper=psx_mod_read_half(p+0x74);
+            const uint32_t flags=psx_mod_read_word(p+0x224),contact=psx_mod_read_word(p+0x174);
+            psx_mod_write_word(p+0x174,0);psx_mod_write_word(p+0x224,0);psx_mod_write_byte(p+0x3b8,0);
+            psx_mod_write_half(p+0x60,72);psx_mod_write_half(p+0x74,72);
+            assert(cross(0x8005349c,p)==3 && psx_mod_read_half(p+0x74)==5);
+            psx_mod_write_half(p+0x60,63);
+            call(0x800493a4,p,0,0x8005a4d0);assert(psx_mod_read_half(p+0x74)==72);
+            psx_mod_write_word(p+0x174,contact);psx_mod_write_word(p+0x224,flags);psx_mod_write_byte(p+0x3b8,equipment);
+            psx_mod_write_half(p+0x60,lower);psx_mod_write_half(p+0x74,upper);
+            std::puts("PASS: D12H the pose lent at a wall is back before the upper body runs");
+        }
         auto idle=[&](uint32_t ra,uint32_t actor){psx_mod_write_word(word,1);call(0x80051890,actor,0,ra);return psx_mod_read_word(word);};
         const unsigned saved_equipment=psx_mod_read_byte(p+0x3b8);
         psx_mod_write_byte(p+0x3b8,0);

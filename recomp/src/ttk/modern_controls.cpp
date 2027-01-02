@@ -403,6 +403,7 @@ PSX_RL_COPY(override_kick_frame)
 // D12A first-person quick kick (kick.inc).
 static bool kick_request(bool queue=false);
 static bool tp_kick_request(bool queue);   // D12E1 tp_kick.inc
+static bool kick_wait();   // D12H kick.inc
 static void tp_kick_camera_offset(double* out);
 // D11B: between Duke's actor draw entry and the next object-list step.
 static PSX_RL bool duke_drawing,actor_drawing;
@@ -1590,6 +1591,7 @@ static void face_view() {
 #include "kick.inc"
 #include "tp_kick.inc"
 #include "freezethrower.inc"   // D77 (after kick.inc and tp_kick.inc)
+#include "action_log.inc"   // D12H
 #include "walk_look.inc"   // D08AL (after tp_kick_hop.inc)
 #include "weapon_feel.inc"
 #include "pole_visibility.inc"
@@ -1971,6 +1973,7 @@ static void hook_body(CPUState* cpu, uint32_t address) {
     // animation start or the camera update, whichever runs first. Routines
     // the swim handler calls before its fire test (0x80076330) must not.
     if(address==0x80055e80 || address==0x800493a4 || address==0x8003ade4) swim_fire_restore(address);
+    if(address==0x800493a4) fire_cross_restore();   // D12H: before the upper-body code reads the lent pose
     if(address==0x80055e80 || address==0x800493a4 || address==0x8003ade4) ceiling_catch_restore();
     // D09E: the surface stroke's heading lives only inside the swim handler.
     if(address==0x80055e80 || address==0x8003ade4) swim_dir_restore();
@@ -2132,6 +2135,7 @@ static void hook_body(CPUState* cpu, uint32_t address) {
             sidearm_mantle_update(cpu); // D08Z8
             auto_climb_update(); // D24W5
             weapon_pose_guard(); // stuck-weapon backstop
+            weapon_ghost_guard();
             air_draw_update(f);
             unsigned animation=psx_mod_read_half(player+0x60);
             // Space may precede direction. An authenticated neutral preparation
@@ -2431,6 +2435,7 @@ static void hook_body(CPUState* cpu, uint32_t address) {
             freezer_update(cpu);   // D77: his own kick at a frozen enemy, before the kicks' update
             kick_update(cpu);
             tp_kick_update(cpu);
+            action_log_update();
             body_faces_view=facing_ready();   // D10I (late_heading)
             if(body_faces_view)face_view();
             prayer_face();   // D22H10

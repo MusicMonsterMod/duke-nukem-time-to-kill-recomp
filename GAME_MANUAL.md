@@ -4287,13 +4287,12 @@ kicks. With the Mighty Boot selected (key 1), holding the
 left mouse button kicks too. Kicking never slows Duke: run and hold the
 kick to charge at full speed, as in first person. His other boot plants under
 each strike and springs him on to the next one; running sideways or backward it
-keeps its normal run. Standing or walking, he
-steps a little into each kick (never through a wall or an edge). A kick that
+keeps its normal run. A kick never moves him by itself. Changing views while
+you hold the kick carries it on as the new view's kick. A kick that
 connects lands with the impact thud (its pitch varies a little from kick to
 kick), a burst of sparks at the contact, a brief hold of the strike pose and a
 small camera punch; a kick into empty air only whooshes. Kicks do not knock
-enemies back. In a jump the other leg keeps the jump's pose and there is no
-step. Crouched (**CROUCH: MODERN**), he kicks straight out at hip height: kneeling,
+enemies back. In a jump the other leg keeps the jump's pose. Crouched (**CROUCH: MODERN**), he kicks straight out at hip height: kneeling,
 his right knee stays on the floor; crouch walking or running low, in any
 direction, he keeps his full crouch pace and stays under low ceilings. Not with
 **CROUCH: ORIGINAL**, swimming, climbing or on the jetpack (Q does nothing there,
